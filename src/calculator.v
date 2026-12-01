@@ -6,8 +6,8 @@ module calculator (
     input  wire [7:0] RX_DATA,      // received byte from uart_rx
     input  wire       RX_VALID,     // one-clock pulse when RX_DATA is valid
     output reg  [15:0] RESULT,      // parallel data to transmit to uart_tx, max value 9999 + 9999 = 19998 
-    output reg        RESULT_VALID  // start transmission to uart_tx
-    output reg         ERROR        // Error indication
+    output reg        RESULT_VALID, // start transmission to uart_tx
+    output reg        ERROR         // Error indication
 );
 
     // register
@@ -56,12 +56,16 @@ module calculator (
         end
 
         else begin
+
+            RESULT_VALID <= 1'b0;
+            
             case(state)
 
                 S_IDLE: begin
                     if(RX_VALID) begin
                         if(RX_DATA >= ASCII_0 && RX_DATA <= ASCII_9) begin
-                            op_a    <= RX_DATA - ASCII_0;
+                            //op_a    <= RX_DATA - ASCII_0;
+                            op_a <= {11'd0, RX_DATA[3:0]};      // keep only the lower 4 bits for the digit
                             dig_cnt <= 3'd1;
                             op_b    <= 15'd0;
                             ERROR   <= 1'b0;
@@ -73,7 +77,8 @@ module calculator (
                 S_DIGIT_A: begin
                     if(RX_VALID) begin
                         if((RX_DATA >= ASCII_0 && RX_DATA <= ASCII_9) && dig_cnt < 3'd4) begin
-                            op_a <= op_a * 10 + (RX_DATA - ASCII_0);
+                            //op_a <= op_a * 10 + (RX_DATA - ASCII_0);
+                            op_a <= op_a * 10 + {11'd0, RX_DATA[3:0]};
                             dig_cnt <= dig_cnt + 3'd1;
                         end
                         else if(RX_DATA == ASCII_ADD) begin
@@ -92,7 +97,8 @@ module calculator (
                 S_DIGIT_B: begin
                     if(RX_VALID) begin
                         if((RX_DATA >= ASCII_0 && RX_DATA <= ASCII_9) && dig_cnt < 3'd4) begin
-                            op_b <= op_b * 10 + (RX_DATA - ASCII_0);
+                            //op_b <= op_b * 10 + (RX_DATA - ASCII_0);
+                            op_b <= op_b * 10 + {11'd0, RX_DATA[3:0]};
                             dig_cnt <= dig_cnt + 3'd1;
                         end
                         else if(RX_DATA == ASCII_EQ) begin
@@ -110,6 +116,7 @@ module calculator (
                             RESULT <= op_a - op_b;
                         end
                         else begin
+                            RESULT <= 16'd0;
                             ERROR <= 1'b1; // error: negative result
                         end
                     end
@@ -136,3 +143,6 @@ module calculator (
             endcase
         
     end
+end
+
+endmodule
