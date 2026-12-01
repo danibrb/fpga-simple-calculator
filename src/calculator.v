@@ -6,7 +6,7 @@ module calculator (
     input  wire [7:0] RX_DATA,      // received byte from uart_rx
     input  wire       RX_VALID,     // one-clock pulse when RX_DATA is valid
     output reg  [15:0] RESULT,      // parallel data to transmit to uart_tx, max value 9999 + 9999 = 19998 
-    output reg        RESULT_VALID, // start transmission to uart_tx
+    output reg        RESULT_READY, // one-clock pulse when RESULT is ready to be sent to uart_tx
     output reg        ERROR         // Error indication
 );
 
@@ -18,15 +18,15 @@ module calculator (
 
     reg operator;                   // 0 = add, 1 = sub
 
-    reg [3:0] state;                 // state of the FSM
+    reg [2:0] state;                 // state of the FSM
 
 
     // state
 
-    localparam S_IDLE      = 4'd0;
-    localparam S_DIGIT_A   = 4'd1;
-    localparam S_DIGIT_B   = 4'd2;
-    localparam S_SEND      = 4'd3;
+    localparam S_IDLE      = 3'd0;
+    localparam S_DIGIT_A   = 3'd1;
+    localparam S_DIGIT_B   = 3'd2;
+    localparam S_SEND      = 3'd3;
 
 
     // ASCII table
@@ -50,15 +50,15 @@ module calculator (
             dig_cnt         <= 3'd0;
             operator        <= 1'b0;
             RESULT          <= 16'd0;
-            RESULT_VALID    <= 1'b0;
+            RESULT_READY    <= 1'b0;
             ERROR           <= 1'b0;
             state           <= S_IDLE;
         end
 
         else begin
 
-            RESULT_VALID <= 1'b0;
-            
+            RESULT_READY <= 1'b0;
+
             case(state)
 
                 S_IDLE: begin
@@ -120,7 +120,7 @@ module calculator (
                             ERROR <= 1'b1; // error: negative result
                         end
                     end
-                    RESULT_VALID <= 1'b1;
+                    RESULT_READY <= 1'b1;
 
                     // reset for next calculation
                     op_a    <= 15'd0;
@@ -142,7 +142,7 @@ module calculator (
 
             endcase
         
+            end
     end
-end
 
 endmodule
