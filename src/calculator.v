@@ -5,7 +5,7 @@ module calculator (
     input  wire       RSTb,         // asynchronous, active low
     input  wire [7:0] RX_DATA,      // received byte from uart_rx
     input  wire       RX_VALID,     // one-clock pulse when RX_DATA is valid
-    output reg  [15:0] RESULT,      // parallel data to transmit to uart_tx, max value 9999 + 9999 = 19998 
+    output reg [15:0] RESULT,       // parallel data to transmit to uart_tx, max value 9999 + 9999 = 19998 
     output reg        RESULT_READY, // one-clock pulse when RESULT is ready to be sent to uart_tx
     output reg        ERROR         // Error indication
 );
