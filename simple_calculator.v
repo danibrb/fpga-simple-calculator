@@ -52,9 +52,16 @@ module simple_calculator(
 //=======================================================
 
 	wire       rstb = KEY[0];
+	
 	wire [7:0] rx_data;
 	wire       rx_valid;
 	wire       tx_busy;
+	
+	wire [15:0] result;          // calculator result
+	wire        result_ready;    
+	wire        error;           // negative difference
+
+	wire [19:0] bcd;             // result as 5 BCD digits
 
 
 //=======================================================
@@ -80,24 +87,43 @@ module simple_calculator(
 		.TX   (UART_TXD),
 		.BUSY (tx_busy)
 	);
+	
+	// Calculator FSM
+	calculator u_calc (
+		.CLK          (CLOCK_50),
+		.RSTb         (rstb),
+		.RX_DATA      (rx_data),
+		.RX_VALID     (rx_valid),
+		.RESULT       (result),
+		.RESULT_READY (result_ready),
+		.ERROR        (error)
+	);
 
-	// Unused outputs
-	assign UART_RTS = 1'b0;
-
-	// Debug: last received byte on the red LEDs, TX activity on a green LED
-	assign LEDR = {10'd0, rx_data};
+	// Binary -> BCD
+	bin2bcd u_b2b (
+		.bin (result),
+		.bcd (bcd)
+	);
+	
+	// LEDR[17] = error, LEDR[7:0] = last received byte (debug), LEDG[0] = TX busy
+	assign LEDR = {error, 9'd0, rx_data};
 	assign LEDG = {8'd0, tx_busy};
+	
+	// Result on the 7-segment displays: HEX0 = units ... HEX4 = ten-thousands
+	bcd_to_7seg u_h0 (.bcd(bcd[ 3: 0]), .seg(HEX0));
+	bcd_to_7seg u_h1 (.bcd(bcd[ 7: 4]), .seg(HEX1));
+	bcd_to_7seg u_h2 (.bcd(bcd[11: 8]), .seg(HEX2));
+	bcd_to_7seg u_h3 (.bcd(bcd[15:12]), .seg(HEX3));
+	bcd_to_7seg u_h4 (.bcd(bcd[19:16]), .seg(HEX4));
 
-	// Switch off the unused displays (segments are active low)
-	assign HEX0 = 7'h7F;
-	assign HEX1 = 7'h7F;
-	assign HEX2 = 7'h7F;
-	assign HEX3 = 7'h7F;
-	assign HEX4 = 7'h7F;
+	// Unused displays off
 	assign HEX5 = 7'h7F;
 	assign HEX6 = 7'h7F;
 	assign HEX7 = 7'h7F;
-
+	
+	// Unused outputs
+	assign UART_RTS = 1'b0;
+	
 	assign LCD_BLON = 1'b0;
 	assign LCD_ON   = 1'b0;
 	assign LCD_EN   = 1'b0;
