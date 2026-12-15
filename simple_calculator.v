@@ -87,6 +87,19 @@ module simple_calculator(
 		.TX   (UART_TXD),
 		.BUSY (tx_busy)
 	);
+
+	// TX sequencer: echo of received characters + result/error message
+	tx_sequencer u_seq (
+		.CLK          (CLOCK_50),
+		.RSTb         (rstb),
+		.RX_DATA      (rx_data),
+		.RX_VALID     (rx_valid),
+		.BCD          (bcd),
+		.START        (result_ready),
+		.TX_BUSY      (tx_busy),
+		.TX_DATA      (tx_data),
+		.TX_START     (tx_start)
+	);
 	
 	// Calculator FSM
 	calculator u_calc (
