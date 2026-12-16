@@ -55,6 +55,9 @@ module simple_calculator(
 	
 	wire [7:0] rx_data;
 	wire       rx_valid;
+	
+	wire		  tx_start;
+	wire [7:0] tx_data;	
 	wire       tx_busy;
 	
 	wire [15:0] result;          // calculator result
@@ -82,11 +85,25 @@ module simple_calculator(
 	uart_tx u_tx (
 		.CLK  (CLOCK_50),
 		.RSTb (rstb),
+		.START(tx_start),
+		.DATA (tx_data),
+		.TX   (UART_TXD),
+		.BUSY (tx_busy)
+	);
+	
+	
+	/*
+	// Transmitter: FPGA -> PuTTY (loopback)
+	uart_tx u_tx (
+		.CLK  (CLOCK_50),
+		.RSTb (rstb),
 		.START(rx_valid),
 		.DATA (rx_data),
 		.TX   (UART_TXD),
 		.BUSY (tx_busy)
 	);
+	*/
+	
 
 	// TX sequencer: echo of received characters + result/error message
 	tx_sequencer u_seq (
@@ -100,6 +117,7 @@ module simple_calculator(
 		.TX_DATA      (tx_data),
 		.TX_START     (tx_start)
 	);
+
 	
 	// Calculator FSM
 	calculator u_calc (
